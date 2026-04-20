@@ -1,0 +1,17 @@
+from machine import I2C, Pin
+from lib.battery_status import BatteryStatus
+from lib.mqtt import MQTT
+from time import sleep, time
+
+
+#battery_status = BatteryStatus(34)
+mqtt = MQTT()
+
+while True:
+    msg = "Temperatur: 22.5"
+    mqtt.client.publish("sensors/data", msg)
+    print("Data sendt:", msg)
+    sleep(10)
+
+
+    
