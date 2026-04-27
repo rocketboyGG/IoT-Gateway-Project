@@ -1,0 +1,43 @@
+
+{% extends 'base.html' %}
+{%block title%}IoT-Gateway-Monitoring{% endblock %}
+
+{% block content %} 
+<div class="card">
+    <div class="card-body">
+
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table table-dark table-hover table-bordered align-middle mb-0">
+                <thead class="table-secondary">
+                    <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Message</th>
+                    </tr>
+                </thead>
+                <tbody id="log-body">
+                {% for log in logs %}
+                <tr class="log-row"> <td> {{ log.timestamp }} </td>
+                    <td>
+                        {% set source = log.source %}
+                        {% if source == 'hostapd.service' %}
+                            <span class="badge bg-primary">{{ source }}</span>
+                        {% elif source == 'dnsmasq.service' %}
+                            <span class="badge bg-danger">{{ source }}</span>
+                        {% elif source == 'mosquitto.service' %}
+                            <span class="badge bg-success">{{ source }}</span>
+                        {% elif source == 'ufw' %}
+                            <span class="badge bg-danger">{{ source }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ source }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ log.message }}</td>
+                </tr>
+                {% endfor %} </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
