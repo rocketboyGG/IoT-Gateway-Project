@@ -110,3 +110,4 @@ def log_collector():
 
 threading.Thread(target=log_collector, daemon=True).start()
 log_shipper()
+

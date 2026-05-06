@@ -1,9 +1,10 @@
 import paho.mqtt.client as mqtt
 import threading
 import ssl
+from random import randint
+from time import sleep
 import json
 import queue
-import time
 
 BROKER_ADDR = "localhost"
 PORT = 8883
@@ -56,7 +57,6 @@ def on_tb_message(client, userdata, msg):
         print(f"RPC error: {e}")
 
 tb_client = mqtt.Client()
-
 tb_client.username_pw_set(ACCESS_TOKEN)
 # Aktiver TLS for ThingsBoard
 tb_client.tls_set(ca_certs="tb-cloud-root-ca.pem", tls_version=ssl.PROTOCOL_TLSv1_2)
@@ -77,10 +77,10 @@ def ensure_device_connected(device_id):
 
 def on_local_connect(client, userdata, flags, rc):
     if rc == 0:
-        print("Forbundet til mTLS Broker!")
+        print("Connected to local broker")
         client.subscribe(LOCAL_TOPIC)
     else:
-        print(f"Forbindelse fejlede med kode {rc}")
+        print(f"Local broker connection failed, code: {rc}")
 
 def on_local_message(client, userdata, msg):
     try:
@@ -146,3 +146,4 @@ except KeyboardInterrupt:
         tb_client.publish(TB_DISCONNECT, json.dumps({"device": device_id}))
     tb_client.disconnect()
     print("Disconnected devices and tb_client from thingsboard")
+
