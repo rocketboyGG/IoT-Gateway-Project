@@ -54,7 +54,7 @@ def on_tb_message(client, userdata, msg):
 tb_client = mqtt.Client()
 tb_client.username_pw_set(ACCESS_TOKEN)
 # Aktiver TLS for ThingsBoard
-tb_client.tls_set(ca_certs="tb-cloud-root-ca.pem", tls_version=ssl.PROTOCOL_TLSv1_2)
+tb_client.tls_set(ca_certs=THINGSBOARD_CERT, tls_version=ssl.PROTOCOL_TLSv1_2)
 
 tb_client.on_connect = on_tb_connect
 tb_client.on_message = on_tb_message

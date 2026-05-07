@@ -1,1 +1,4 @@
-crypt_keys/
+CryptKeys/certs
+CryptKeys/flaskCerts
+CryptKeys/tb-cloud-root-ca.pem
+

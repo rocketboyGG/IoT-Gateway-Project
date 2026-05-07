@@ -30,23 +30,20 @@ def run(cmd, check=True, capture=False):
 
 def mpremote(args):
     try:
-        run([
+        result = run([
             "/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote",
             "connect", ESP_PORT,
             "resume", 
             "+"
         ] + args)
+        return result
     except subprocess.CalledProcessError as e:
         print(f"mpremote failed: {e}")
 
 
 def interrupt_esp32():
     try:
-        run([
-            "/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote",
-            "connect", ESP_PORT,
-            "resume", 
-            "+",
+        mpremote([ 
             "exec", "pass" 
         ])
     except subprocess.CalledProcessError as e:
@@ -76,15 +73,17 @@ def get_next_ip():
     return f"{DHCP_BASE}{next_ip}"
 
 def get_esp32_mac():
-    result = subprocess.run(
-        ["/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote", "connect", ESP_PORT, "exec",
-         "import network, ubinascii\n"
-         "w = network.WLAN(network.STA_IF)\n"
-         "w.active(True)\n"
-         "print(ubinascii.hexlify(w.config('mac'), b':').decode())"],
-        capture_output=True,
-        text=True
-    )
+    result = run([
+        "/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote",
+        "connect", ESP_PORT,
+        "resume",
+        "+",
+        "exec", 
+        "import network, ubinascii\n"
+        "w = network.WLAN(network.STA_IF)\n"
+        "w.active(True)\n"
+        "print(ubinascii.hexlify(w.config('mac'), b':').decode())"
+    ], capture=True) 
     mac = result.stdout.strip().lower()
     print(f"Reading MAC addr of ESP32: {mac}")
     return mac
@@ -275,6 +274,7 @@ device_connected = check_esp32()
 if device_connected:
     interrupt_esp32()
     mac = get_esp32_mac()
+    interrupt_esp32()
     print(f"Device connected: {mac}")
     static_ip = get_next_ip()
     if static_ip:
