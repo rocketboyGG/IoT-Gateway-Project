@@ -9,6 +9,9 @@ import re
 
 DB_PATH = '/mnt/usb_storage/logs/log_database.db'
 FLASK_URL = 'https://192.168.10.100:5000/send_logs'
+FLASK_CA = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/flask-ca.crt"
+GATEWAY_CERT = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/gateway/client.crt"
+GATEWAY_KEY = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/gateway/client.key"
 
 def init_db():
     conn = sqlite3.connect(DB_PATH)
@@ -47,8 +50,8 @@ def flush_logs(batch):
         response = requests.post(
             FLASK_URL,
             json=batch,
-            cert=('certs/client.crt', 'certs/client.key'),
-            verify='certs/FLASK_CA_cert.crt',
+            cert=(GATEWAY_CERT, GATEWAY_KEY),
+            verify=FLASK_CA,
             timeout=5
         )
     except Exception as e:

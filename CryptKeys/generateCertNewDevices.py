@@ -35,6 +35,12 @@ def mpremote(args):
     except subprocess.CalledProcessError as e:
         print(f"mpremote failed: {e}")
 
+def interrupt_esp32():
+    try:
+        run(["/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote", "exec", "pass"])
+    except subprocess.CalledProcessError as e:
+        print(f"mpremote failed: {e}")
+
 def check_esp32():
     print(f"Checking ESP32 on {ESP_PORT}")
     if not Path(ESP_PORT).exists():
@@ -101,6 +107,10 @@ def register_static_arp(mac, static_ip):
             f.write(f"{mac} {static_ip}\n")
     print(f"Static ARP: {static_ip} → {mac}")
 
+def expiry_to_tuple(expiry_str):
+    dt = datetime.strptime(expiry_str.strip(), "%b %d %H:%M:%S %Y %Z")
+    return (dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second)
+
 def generate_certs(device_id):
     print(f"Generating certs for {device_id}")
 
@@ -112,8 +122,11 @@ def generate_certs(device_id):
     crt_file = device_cert_dir / "client.crt"
 
     # Generate key
-    run(["openssl", "genrsa", "-out", str(key_file), "2048"],
-        capture=True)
+    run(["openssl", "ecparam", 
+         "-name", "prime256v1",
+         "-genkey", "-noout",
+         "-out", key_file
+    ],capture=True)
 
     # Generate CSR
     run(["openssl", "req", "-new",
@@ -122,7 +135,8 @@ def generate_certs(device_id):
          "-subj", f"/CN={device_id}"],
         capture=True)
 
-    # Sign cert
+    """
+    # Sign cert (first iteration of signing with CA NOT ON CHIP)
     run(["openssl", "x509", "-req",
          "-in",          str(csr_file),
          "-CA",          str(CERT_DIR / CA_CERT),
@@ -131,13 +145,22 @@ def generate_certs(device_id):
          "-out",         str(crt_file),
          "-days",        str(CERT_DAYS),"-sha256"],
         capture=True)
+    """
+    # Sign cert (with chip)
+    subprocess.run([
+        "sudo", "python3", "/home/gateway/GatewayProject/GatewayCode/sign_cert.py",
+        "iot",
+        str(csr_file),
+        str(crt_file)
+    ], check=True)
 
     # Get expiry date
     result = run(
         ["openssl", "x509", "-enddate", "-noout", "-in", str(crt_file)],
         capture=True
     )
-    expiry = result.stdout.strip().replace("notAfter=", "")
+    expiry_output = result.stdout.strip().replace("notAfter=", "")
+    expiry = expiry_to_tuple(expiry_output)
     print(f"Certs generated — expires: {expiry}")
 
     return expiry
@@ -169,10 +192,13 @@ def transfer_files(device_id, config_file):
     files = [
         (CERT_DIR / CA_CERT,           "ca.crt"),
         (device_cert_dir / "client.crt", "client.crt"),
+        (device_cert_dir / "client.csr", "client.csr"),
         (device_cert_dir / "client.key", "client.key"),
         (config_file,   "config.json"),
         (CODE_DIR / "main.py", "main.py"),
-        (CODE_DIR / "mqtt.py", "lib/mqtt.py")
+        (CODE_DIR / "boot.py", "boot.py"),
+        (CODE_DIR / "mqtt.py", "lib/mqtt.py"),
+        (CODE_DIR / "firmware_updater.py", "lib/firmware_updater.py")
     ]
 
     for src, dst in files:
@@ -212,7 +238,9 @@ args = parser.parse_args()
 
 device_connected = check_esp32()
 if device_connected:
+    interrupt_esp32()
     mac = get_esp32_mac()
+    print(f"Device connected: {mac}")
     static_ip = get_next_ip()
     if static_ip:
         register_mac_hostapd(mac, args.device_id)

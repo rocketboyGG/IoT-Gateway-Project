@@ -2,7 +2,7 @@ import paho.mqtt.client as mqtt
 import threading
 import ssl
 from random import randint
-from time import sleep
+from time import sleep, time
 import json
 import queue
 
@@ -17,8 +17,8 @@ TB_CONNECT = "v1/gateway/connect"
 TB_DISCONNECT = "v1/gateway/disconnect"
 
 CA_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/my_ca_cert.pem"
-CLIENT_CERT = "/home/gateway/GatewayProject/CryptKeys/broker_signed_new.pem"
-CLIENT_KEY = "/home/gateway/GatewayProject/CryptKeys/mock_private_key.pem"
+CLIENT_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/gateway.crt"
+CLIENT_KEY = "/home/gateway/GatewayProject/CryptKeys/certs/gateway.key"
 
 THINGSBOARD_CERT = "/home/gateway/GatewayProject/CryptKeys/tb-cloud-root-ca.pem"
 THINGSBOARD_HOST = "mqtt.thingsboard.cloud"
@@ -92,7 +92,7 @@ def on_local_message(client, userdata, msg):
         ensure_device_connected(device_id)
     
         telemetry = {
-            device_id: [{"ts": int(time.time() * 1000), "values": values}]
+            device_id: [{"ts": int(time() * 1000), "values": values}]
         }
 
         tb_client.publish(TB_TELEMETRY, json.dumps(telemetry))
