@@ -6,7 +6,6 @@ from time import sleep, time
 import json
 import queue
 
-BROKER_ADDR = "localhost"
 PORT = 8883
 
 LOCAL_TOPIC = "sensors/+/data"
@@ -15,10 +14,6 @@ TB_TELEMETRY = "v1/gateway/telemetry"
 TB_RPC = "v1/gateway/rpc"    
 TB_CONNECT = "v1/gateway/connect"     
 TB_DISCONNECT = "v1/gateway/disconnect"
-
-CA_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/my_ca_cert.pem"
-CLIENT_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/gateway.crt"
-CLIENT_KEY = "/home/gateway/GatewayProject/CryptKeys/certs/gateway.key"
 
 THINGSBOARD_CERT = "/home/gateway/GatewayProject/CryptKeys/tb-cloud-root-ca.pem"
 THINGSBOARD_HOST = "mqtt.thingsboard.cloud"
@@ -127,17 +122,9 @@ worker = threading.Thread(target=command_worker, daemon=True)
 worker.start()
 
 gateway_client = mqtt.Client()
-# SSL Opsætning
-gateway_client.tls_set(
-    ca_certs=CA_CERT,
-    certfile=CLIENT_CERT,
-    keyfile=CLIENT_KEY,
-    tls_version=ssl.PROTOCOL_TLSv1_2
-)
-gateway_client.tls_insecure_set(True)
 gateway_client.on_connect = on_local_connect
 gateway_client.on_message = on_local_message
-gateway_client.connect(BROKER_ADDR, PORT)
+gateway_client.connect("127.0.0.1", 1883)
 
 try:
     gateway_client.loop_forever()

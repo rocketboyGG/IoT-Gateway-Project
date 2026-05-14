@@ -4,8 +4,7 @@ import subprocess
 from pathlib import Path
 
 CERT_DIR   = Path("./flaskCerts")
-CA_CERT = "flask-ca.crt"
-CA_KEY = "flask-ca.key"
+CA_CERT = "/etc/cryptoauthlib/flask_ca.crt"
 CERT_DAYS = 365
 
 def run(cmd, check=True, capture=False):
@@ -40,18 +39,30 @@ def generate_certs(client_id, browser):
          "-subj", f"/CN={client_id}"],
         capture=True)
 
-    # Sign cert
-    run(["openssl", "x509", "-req",
-         "-in",          str(csr_file),
-         "-CA",          str(CERT_DIR / CA_CERT),
-         "-CAkey",       str(CERT_DIR/ CA_KEY),
-         "-CAcreateserial",
-         "-out",         str(crt_file),
-         "-days",        str(CERT_DAYS),"-sha256"],
-        capture=True)
-
+    try:
+        result = run([
+            "sudo", "openssl", "x509", "-req",
+            "-in",          str(csr_file.resolve()),
+            "-CA",          CA_CERT,
+            "-CAkey",       "pkcs11:model=ATECC608B;token=00ABC;object=flask_ca;type=private",
+            "-CAkeyform",   "engine",
+            "-engine",      "pkcs11",
+            "-CAcreateserial",
+            "-out",         str(crt_file.resolve()),
+            "-days",        str(CERT_DAYS),
+            "-sha256"
+        ],
+            capture=True,
+        )
+        print("RESULT: ", result.stdout)
+    except subprocess.CalledProcessError as e:
+        print("=== STDOUT ===")
+        print(e.stdout)
+        print("=== STDERR ===")
+        print(e.stderr)   # ← actual OpenSSL error will be here
+        raise
     if browser == "yes":
-        generate_browser_cert(client_id,device_cert_dir, str(key_file), str(crt_file), str(CERT_DIR / CA_CERT))
+        generate_browser_cert(client_id,device_cert_dir, str(key_file), str(crt_file), CA_CERT)
 
 
 def generate_browser_cert(client_id, device_cert_dir, key, cert, ca_cert):

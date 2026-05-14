@@ -9,9 +9,9 @@ import re
 
 DB_PATH = '/mnt/usb_storage/logs/log_database.db'
 FLASK_URL = 'https://192.168.10.100:5000/send_logs'
-FLASK_CA = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/flask-ca.crt"
-GATEWAY_CERT = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/gateway/client.crt"
-GATEWAY_KEY = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/gateway/client.key"
+FLASK_CA = "/etc/cryptoauthlib/flask_ca.crt"
+GATEWAY_CERT = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/gateway_flask.crt"
+GATEWAY_KEY = "/home/gateway/GatewayProject/CryptKeys/flaskCerts/gateway_flask.key"
 
 def init_db():
     conn = sqlite3.connect(DB_PATH)

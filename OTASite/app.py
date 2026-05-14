@@ -10,12 +10,10 @@ from flask import Flask, request, send_file, jsonify
 
 app = Flask(__name__)
 
-CA_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/my_ca_cert.pem"
-CA_KEY = "/home/gateway/GatewayProject/CryptKeys/certs/my_ca_key.pem"
-SERVER_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/gateway.crt"
-SERVER_KEY = "/home/gateway/GatewayProject/CryptKeys/certs/gateway.key"
-
 FIRMWARE_DIR = "/home/gateway/Firmware"
+CA_CERT = "/etc/cryptoauthlib/iot_ca.crt"
+SERVER_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/gateway_iot.crt"
+SERVER_KEY = "/home/gateway/GatewayProject/CryptKeys/certs/gateway_iot.key"
 
 @app.route("/ota/<device_id>/manifest")
 def device_manifest(device_id):
@@ -50,16 +48,29 @@ def update_cert(device_id):
 
         cert_path = csr_path.replace(".csr", ".crt")
 
-        # Sign with CA
-        subprocess.run([
-            "openssl", "x509", "-req",
-            "-in",           csr_path,
-            "-CA",           CA_CERT,
-            "-CAkey",        CA_KEY,
-            "-CAcreateserial",
-            "-out",          cert_path,
-            "-days",         "368"
-        ], check=True)
+        try:
+            result = run([
+                "sudo", "openssl", "x509", "-req",
+                "-in",          csr_path,
+                "-CA",          CA_CERT,
+                "-CAkey",       "pkcs11:model=ATECC608B;token=00ABC;object=iot_ca;type=private",
+                "-CAkeyform",   "engine",
+                "-engine",      "pkcs11",
+                "-CAcreateserial",
+                "-out",         cert_path,
+                "-days",        "365",
+                "-sha256"
+            ],
+                capture=True,
+            )
+            print("RESULT: ", result.stdout)
+        except subprocess.CalledProcessError as e:
+            print("=== STDOUT ===")
+            print(e.stdout)
+            print("=== STDERR ===")
+            print(e.stderr)   # ← actual OpenSSL error will be here
+            raise
+
 
         result = subprocess.run([
             "openssl", "x509", "-enddate", "-noout", "-in", cert_path

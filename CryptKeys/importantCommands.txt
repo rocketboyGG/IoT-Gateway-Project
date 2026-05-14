@@ -1,0 +1,37 @@
+cd / && sudo openssl req -new -x509 \
+  -engine pkcs11 \
+  -keyform engine \
+  -key "pkcs11:token=00ABC;object=flask_ca;type=private" \
+  -out /etc/cryptoauthlib/flask_ca.crt \
+  -days 3650 \
+  -sha256 \
+  -subj "/CN=IoT-Gateway"
+
+
+ cd / && sudo openssl x509 -req \
+  -in /home/gateway/GatewayProject/GatewayCode/test_client.csr \
+  -CA /etc/cryptoauthlib/iot_ca.crt \
+  -CAkey "pkcs11:token=00ABC;object=iot_ca;type=private" \
+  -CAkeyform engine \
+  -engine pkcs11 \
+  -CAcreateserial \
+  -out /home/gateway/GatewayProject/GatewayCode/signed_device.crt \
+  -days 365 \
+  -sha256
+
+cd / && sudo openssl x509 -req \
+  -in /home/gateway/GatewayProject/CryptKeys/flaskCerts/flaskSite/server.csr \
+  -CA /etc/cryptoauthlib/flask_ca.crt \
+  -CAkey "pkcs11:token=00ABC;object=flask_ca;type=private" \
+  -CAkeyform engine \
+  -engine pkcs11 \
+  -CAcreateserial \
+  -out /home/gateway/GatewayProject/CryptKeys/flaskCerts/flaskSite/server.crt \
+  -days 365 \
+  -sha256 \
+  -extfile /home/gateway/GatewayProject/CryptKeys/flaskCerts/flaskSite/server.cnf \
+  -extensions v3_req
+
+
+
+ openssl ecparam -name prime256v1 -genkey -noout -out server.key

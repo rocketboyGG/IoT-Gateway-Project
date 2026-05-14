@@ -1,0 +1,30 @@
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [.] UI set for engine #1 (pkcs11)
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Engine #1 (pkcs11) set as default for ALL
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Executing engine control command MODULE_PATH:/usr/local/lib/libcryptoauth.so
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Initializing engine #1 (pkcs11)
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Engine #1 (pkcs11) initialized
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [.] FIPS mode disabled
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Compression disabled
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] No PRNG seeding was required
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Initializing service [mqtts]
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Initializing context [mqtts]
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] OpenSSL security level is used: 2
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Ciphers: HIGH:!aNULL:!SSLv2:!DH:!kDHEPSK
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] TLSv1.3 ciphersuites: TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] TLS options: 0x2100000 (+0x0, -0x0)
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Session resumption enabled
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Loading certificate from file: /home/gateway/GatewayProject/CryptKeys/certs/gateway.crt
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Certificate loaded from file: /home/gateway/GatewayProject/CryptKeys/certs/gateway.crt
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Loading private key from file: pkcs11:token=00ABC;object=iot_ca;type=private
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [!] pkcs11:token=00ABC;object=iot_ca;type=private: No such file or directory (2)
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [!] Service [mqtts]: Failed to initialize TLS context
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [!] Configuration failed
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Deallocating temporary section defaults
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Cleaning up context [stunnel]
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Deallocating section [mqtts]
+May 13 12:34:52 IoT-Gateway stunnel4[20899]: [ ] Cleaning up context [mqtts]
+May 13 12:34:52 IoT-Gateway stunnel4[20886]: failed
+May 13 12:34:52 IoT-Gateway stunnel4[20886]: You should check that you have specified the pid= in you configuration file
+May 13 12:34:52 IoT-Gateway systemd[1]: stunnel4.service: Control process exited, code=exited, status=1/FAILURE
+May 13 12:34:52 IoT-Gateway systemd[1]: stunnel4.service: Failed with result 'exit-code'.
+May 13 12:34:52 IoT-Gateway systemd[1]: Failed to start stunnel4.service - LSB: Start or stop stunnel 4.x (TLS tunnel for network daemons).

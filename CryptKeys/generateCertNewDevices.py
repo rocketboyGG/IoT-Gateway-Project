@@ -11,8 +11,7 @@ CERT_DAYS  = 365
 CERT_DIR   = Path("./certs")
 CONFIG_DIR = Path("./configs")
 CODE_DIR = Path("./IoTCode")
-CA_CERT = "my_ca_cert.pem"
-CA_KEY = "my_ca_key.pem"
+CA_CERT = "/etc/cryptoauthlib/iot_ca.crt"
 
 HOSTAPD_CONF      = Path("/etc/hostapd/hostapd.conf")
 ALLOWED_MACS      = Path("/etc/hostapd/allowed_macs")
@@ -31,15 +30,27 @@ def run(cmd, check=True, capture=False):
 
 def mpremote(args):
     try:
-        run(["/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote", "connect", ESP_PORT] + args)
+        run([
+            "/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote",
+            "connect", ESP_PORT,
+            "resume", 
+            "+"
+        ] + args)
     except subprocess.CalledProcessError as e:
         print(f"mpremote failed: {e}")
 
+
 def interrupt_esp32():
     try:
-        run(["/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote", "exec", "pass"])
+        run([
+            "/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote",
+            "connect", ESP_PORT,
+            "resume", 
+            "+",
+            "exec", "pass" 
+        ])
     except subprocess.CalledProcessError as e:
-        print(f"mpremote failed: {e}")
+        print(f"Interrupt failed: {e}")
 
 def check_esp32():
     print(f"Checking ESP32 on {ESP_PORT}")
@@ -146,13 +157,28 @@ def generate_certs(device_id):
          "-days",        str(CERT_DAYS),"-sha256"],
         capture=True)
     """
-    # Sign cert (with chip)
-    subprocess.run([
-        "sudo", "python3", "/home/gateway/GatewayProject/GatewayCode/sign_cert.py",
-        "iot",
-        str(csr_file),
-        str(crt_file)
-    ], check=True)
+    try:
+        result = run([
+            "sudo", "openssl", "x509", "-req",
+            "-in",          str(csr_file),
+            "-CA",          CA_CERT,
+            "-CAkey",       "pkcs11:model=ATECC608B;token=00ABC;object=iot_ca;type=private",
+            "-CAkeyform",   "engine",
+            "-engine",      "pkcs11",
+            "-CAcreateserial",
+            "-out",         str(crt_file),
+            "-days",        str(CERT_DAYS),
+            "-sha256"
+        ],
+            capture=True,
+        )
+        print("RESULT: ", result.stdout)
+    except subprocess.CalledProcessError as e:
+        print("=== STDOUT ===")
+        print(e.stdout)
+        print("=== STDERR ===")
+        print(e.stderr)   # ← actual OpenSSL error will be here
+        raise
 
     # Get expiry date
     result = run(
@@ -190,7 +216,7 @@ def transfer_files(device_id, config_file):
     device_cert_dir = CERT_DIR / device_id
 
     files = [
-        (CERT_DIR / CA_CERT,           "ca.crt"),
+        (CA_CERT,           "ca.crt"),
         (device_cert_dir / "client.crt", "client.crt"),
         (device_cert_dir / "client.csr", "client.csr"),
         (device_cert_dir / "client.key", "client.key"),
@@ -201,12 +227,21 @@ def transfer_files(device_id, config_file):
         (CODE_DIR / "firmware_updater.py", "lib/firmware_updater.py")
     ]
 
+    cmd = [
+        "/home/gateway/GatewayProject/GatewayCode/.venv/bin/mpremote",
+        "connect", ESP_PORT,
+        "resume", 
+        "+",
+    ]
+
     for src, dst in files:
         print(f"  Copying {src} → :{dst}")
-        try:
-            mpremote(["cp", str(src), f":{dst}"])
-        except SystemExit:
-            print(f"Failed to transfer {src}")
+        cmd += ["fs", "cp", str(src), f":{dst}", "+"]
+
+    try:
+        run(cmd)
+    except subprocess.CalledProcessError as e:
+        print(f"Transfer failed: {e}")
 
 def remove_certs_and_config(device_id):
     print(f"Removing certs and config of: {device_id}")

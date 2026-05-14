@@ -39,7 +39,6 @@ class MQTT:
         ssl_context.load_cert_chain(client_cert_data, client_key_data)
 
         # Sørg for at den ikke tjekker hostname, hvis du bruger IP-adresse
-        ssl_context.check_hostname = False
         ssl_context.verify_mode = ssl.CERT_REQUIRED
 
         # Connect til MQTT broker
