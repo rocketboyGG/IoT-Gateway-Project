@@ -57,9 +57,9 @@ def flush_logs(batch):
     except Exception as e:
         print("FLASK ERROR", e)
 
-j = journal.Reader()
-j.seek_tail()
-j.get_previous()
+
+IP_PATTERN = r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})'
+MAC_PATTERN = r'([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})'
 
 FILTERS = {
     'hostapd.service':   ['associated', 'deauth', 'WPA', 'AP-ENABLED'],
@@ -68,12 +68,15 @@ FILTERS = {
     'kernel': ['[UFW BLOCK]', '[UFW LIMIT]']
 }
 
-IP_PATTERN = r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})'
-MAC_PATTERN = r'([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})'
+j = journal.Reader()
+j.seek_tail()
+j.get_previous()
 
 for unit in ['hostapd.service', 'dnsmasq.service', 'mosquitto.service']:
     j.add_match(_SYSTEMD_UNIT=unit)
     j.add_disjunction()  
+j.add_match(_TRANSPORT='kernel')
+j.add_disjunction()
 
 init_db()
 log_queue = Queue()
