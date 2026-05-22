@@ -1,103 +1,46 @@
-import requests
-import hashlib
+import subprocess
 import json
 import os
+import hashlib
 
 FIRMWARE_DIR = "/home/gateway/Firmware"
-GITHUB_API = f"https://api.github.com/repos/rocketboyGG/IoT-Device-Code/contents/devices"
-GITHUB_RAW = f"https://raw.githubusercontent.com/rocketboyGG/IoT-Device-Code/main/devices"
+REPO_URL = "https://github.com/rocketboyGG/IoT-Device-Code"
 
-def fetch_file_list(device_id):
-    r = requests.get(f"{GITHUB_API}/{device_id}")
-    r.raise_for_status()
-    files = []
-    _walk_tree(r.json(), device_id, "", files)
-    return files
+def sync_repo():
+    if not os.path.exists(f"{FIRMWARE_DIR}/.git"):
+        subprocess.run(["git", "clone", REPO_URL, FIRMWARE_DIR], check=True)
+    else:
+        subprocess.run(["git", "-C", FIRMWARE_DIR, "pull"], check=True)
 
-def _walk_tree(items, device_id, prefix, files):
-    for item in items:
-        if item["type"] == "file":
-            # Store relative path e.g. "lib/mqtt_client.py"
-            relative_path = f"{prefix}{item['name']}" if prefix else item["name"]
-            files.append(relative_path)
-        elif item["type"] == "dir":
-            # Recurse into subdirectory
-            subdir = f"{prefix}{item['name']}/" if prefix else f"{item['name']}/"
-            r = requests.get(
-                f"{GITHUB_API}/{device_id}/{prefix}{item['name']}"
-            )
-            r.raise_for_status()
-            _walk_tree(r.json(), device_id, subdir, files)
-
-def fetch_file(device_id, relative_path):
-    url = f"{GITHUB_RAW}/{device_id}/{relative_path}"
-    r = requests.get(url)
-    r.raise_for_status()
-    return r.content
-
-def cache_file(device_id, relative_path, content):
-    full_path = f"{FIRMWARE_DIR}/{device_id}/{relative_path}"
-    os.makedirs(os.path.dirname(full_path), exist_ok=True)
-    
-    with open(full_path, "wb") as f:
-        f.write(content)
-
-def get_cached_version(device_id):
-    try:
-        with open(f"{FIRMWARE_DIR}/{device_id}/manifest.json") as f:
-            return json.load(f)["version"]
-    except:
-        return "0.0.0"
-
-def build_manifest(device_id, files_data):
+def build_manifest(device_id):
+    device_path = f"{FIRMWARE_DIR}/devices/{device_id}"
     manifest = {"version": None, "files": []}
 
-    for relative_path, content in files_data.items():
-        if relative_path == "version.txt":
-            manifest["version"] = content.decode().strip()
-            continue
+    version_file = f"{device_path}/version.txt"
+    if os.path.exists(version_file):
+        with open(version_file) as f:
+            manifest["version"] = f.read().strip()
 
-        manifest["files"].append({
-            "path": relative_path
-        })
-
-    with open(f"{FIRMWARE_DIR}/{device_id}/manifest.json", "w") as f:
-        json.dump(manifest, f, indent=2)
-    print(f"[{device_id}] Manifest built with {len(manifest['files'])} files")
-
-def sync_device(device_id):
-    try:
-        version_content = fetch_file(device_id, "version.txt")
-        latest = version_content.decode().strip()
-        cached = get_cached_version(device_id)
-
-        if latest == cached:
-            print(f"{device_id} Already up to date ({latest})")
-            return
-
-        print(f"{device_id} Update: {cached} → {latest}")
-
-        all_files = fetch_file_list(device_id)
-        files_data = {"version.txt": version_content}
-
-        for relative_path in all_files:
-            if relative_path == "version.txt":
+    for root, dirs, files in os.walk(device_path):
+        for filename in files:
+            if filename == "version.txt":
                 continue
-            print(f"[{device_id}] Fetching {relative_path}...")
-            content = fetch_file(device_id, relative_path)
-            cache_file(device_id, relative_path, content)
-            files_data[relative_path] = content
+            full_path = os.path.join(root, filename)
+            relative_path = os.path.relpath(full_path, device_path)
+            manifest["files"].append({"path": relative_path})
 
-        build_manifest(device_id, files_data)
+    with open(f"{device_path}/manifest.json", "w") as f:
+        json.dump(manifest, f, indent=2)
 
-    except Exception as e:
-        print(f"[{device_id}] Sync failed: {e}")
+    return manifest
 
 def sync_all():
-    r = requests.get(GITHUB_API)
-    r.raise_for_status()
-    devices = [item["name"] for item in r.json() if item["type"] == "dir"]
-    for device_id in devices:
-        sync_device(device_id)
+    sync_repo()
+
+    devices_path = f"{FIRMWARE_DIR}/devices"
+    for device_id in os.listdir(devices_path):
+        if os.path.isdir(f"{devices_path}/{device_id}"):
+            manifest = build_manifest(device_id)
+            print(f"{device_id} ready — version {manifest['version']}, {len(manifest['files'])} files")
 
 sync_all()

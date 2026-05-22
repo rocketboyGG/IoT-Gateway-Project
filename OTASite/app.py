@@ -10,7 +10,7 @@ from flask import Flask, request, send_file, jsonify
 
 app = Flask(__name__)
 
-FIRMWARE_DIR = "/home/gateway/Firmware"
+FIRMWARE_DIR = "/home/gateway/Firmware/devices"
 CA_CERT = "/etc/cryptoauthlib/iot_ca.crt"
 SERVER_CERT = "/home/gateway/GatewayProject/CryptKeys/certs/gateway_iot.crt"
 SERVER_KEY = "/home/gateway/GatewayProject/CryptKeys/certs/gateway_iot.key"
