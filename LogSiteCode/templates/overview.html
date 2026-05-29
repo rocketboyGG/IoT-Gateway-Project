@@ -5,8 +5,12 @@
 {% block content %} 
 <div class="card">
     <div class="card-body">
+        <form method="GET" action="/">
+        <input type="text" name="search" value="{{ search }}" placeholder="Search messages...">
+        <button type="submit">Filter</button>
+        <a href="/">Clear</a>
+        </form>
 
-        <!-- Table -->
         <div class="table-responsive">
             <table class="table table-dark table-hover table-bordered align-middle mb-0">
                 <thead class="table-secondary">
@@ -14,8 +18,12 @@
                         <th scope="col">Time</th>
                         <th scope="col">Source</th>
                         <th scope="col">Message</th>
+                        <th scope="col">Priority</th>
+                        <th scope="col">MAC</th>
+                        <th scope="col">IP</th>
                     </tr>
                 </thead>
+
                 <tbody id="log-body">
                 {% for log in logs %}
                 <tr class="log-row"> <td> {{ log.timestamp }} </td>
@@ -34,9 +42,52 @@
                         {% endif %}
                     </td>
                     <td>{{ log.message }}</td>
+                    <td>
+                        {% set priority = log.priority %}
+                        {% if source == 0 %}
+                            <span class="badge bg-danger">Emergency</span>
+                        {% elif source == 1 %}
+                            <span class="badge bg-danger">Alert</span>
+                        {% elif source == 2 %}
+                            <span class="badge bg-danger">Critical</span>
+                        {% elif source == 3 %}
+                            <span class="badge bg-danger">Error</span>
+                        {% elif source == 4 %}
+                            <span class="badge bg-warning text-dark">Warning</span>
+                        {% elif source == 5 %}
+                            <span class="badge bg-info text-dark">Notice</span>
+                        {% elif source == 6 %}
+                            <span class="badge bg-primary">Info</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Debug</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set mac = log.mac%}
+                        {% if mac %}
+                            {{ mac }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set ip = log.ip%}
+                        {% if ip %}
+                            {{ ip }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %} </tbody>
             </table>
+            {% if pagination.has_prev %}
+            <a href="?page={{ pagination.prev_num }}">← Prev</a>
+            {% endif %}
+            Page {{ pagination.page }} of {{ pagination.pages }}
+            {% if pagination.has_next %}
+            <a href="?page={{ pagination.next_num }}">Next →</a>
+            {% endif %}
         </div>
     </div>
 </div>

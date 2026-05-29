@@ -2,24 +2,19 @@ from machine import I2C, Pin
 from lib.battery_status import BatteryStatus
 from lib.mqtt import MQTT
 from time import sleep, time
+from random import randint
 import ujson
 
-IOT_DEVICE_ID = 2
+DEVICE_ID = "esp32_01"
+PUB_TOPIC  = f"sensors/{DEVICE_ID}/data"
+CMD_TOPIC  = f"sensors/{DEVICE_ID}/cmd"
 
 def sub_cb(topic, msg):
     try:
-        data = ujson.loads(msg.decode('utf-8'))
-        
-        method = data.get("method")
-        params = data.get("params")
-        
-        print("Modtog kommando:", method, "med værdier:", params)
-
-        if data.get("method") == f"setState{IOT_DEVICE_ID}":
-            if data.get("params") == True:
-                print("ON!!")
-            else:
-                print("OFF!!")
+        cmd    = ujson.loads(msg)
+        method = cmd.get("method")
+        params = cmd.get("params")
+        print(f"CMD received — {method}: {params}")
 
     except Exception as e:
         print("Fejl i behandling af besked:", e)
@@ -27,7 +22,7 @@ def sub_cb(topic, msg):
 #battery_status = BatteryStatus(34)
 mqtt = MQTT()
 mqtt.client.set_callback(sub_cb)
-mqtt.client.subscribe(f"iot/{IOT_DEVICE_ID}")
+mqtt.client.subscribe(CMD_TOPIC)
 
 def disconnect_wifi(wifi):
     if wifi.isconnected():
@@ -38,16 +33,23 @@ def disconnect_wifi(wifi):
     wifi.active(False)
     print("WiFi radio slukket")
 
+INTERVAL = 5
+last_publish = 0
+
 while True:
     try:
-        payload = ujson.dumps({
-            "device_id" : IOT_DEVICE_ID,
-            "temperature": 10.5
+        mqtt.client.check_msg()  
+        now = time()
+        if now - last_publish >= INTERVAL:
+            payload = ujson.dumps({
+                "device_id": DEVICE_ID,
+                "timestamp": now,
+                "temperature": randint(0,30),
+                "humidity":   randint(0,100),
             })
-        mqtt.client.check_msg()
-        mqtt.client.publish(f"sensors/{IOT_DEVICE_ID}/data", payload)
-        print("Data sendt:", payload)
-        sleep(10)
+            mqtt.client.publish(PUB_TOPIC.encode(), payload.encode())
+            print(f"Published: {payload}")
+            last_publish = now
     except KeyboardInterrupt:
         print("\nCtrl+C fanget - lukker ned...")
         disconnect_wifi(mqtt.wifi)
