@@ -14,3 +14,4 @@ def cleanup_old_logs():
     except Exception as e:
         print(f"DB Error: {e}") 
 cleanup_old_logs()
+
